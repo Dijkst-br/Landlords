@@ -127,7 +127,13 @@ void GamePanel::initButtonsGroup()
     ui->btnGroup->initButtons();
     ui->btnGroup->selectPanel(ButtonGroup::Start);
     // 连接信号
-    connect(ui->btnGroup, &ButtonGroup::startGame, this, [=](){});
+    connect(ui->btnGroup, &ButtonGroup::startGame, this, [=](){
+        ui->btnGroup->selectPanel(ButtonGroup::Empty);
+        m_gameCtl->clearPlayerScore();
+        updatePlayerScore();
+        // 修改游戏状态
+         gameStatusPrecess(GameControl::DispatchCard);
+    });
     connect(ui->btnGroup, &ButtonGroup::playHand, this, [=](){});
     connect(ui->btnGroup, &ButtonGroup::pass, this, [=](){});
     connect(ui->btnGroup, &ButtonGroup::betPoint, this, [=](){});
@@ -277,7 +283,7 @@ void GamePanel::cardMoveStep(Player* player, int curPos)
     int unit[] = {
         (m_baseCardPos.x() - cardRect.right()) / 100,
         (cardRect.left() - m_baseCardPos.x()) / 100,
-        (cardRect.top() - cardRect.bottom()) / 100
+        (cardRect.top() - m_baseCardPos.y()) / 100
     };
 
     QPoint pos[] =
@@ -314,9 +320,12 @@ void GamePanel::onDispatchCard()
         // 给玩家发一张牌
         Card card = m_gameCtl->tackOneCard();
         curPlayer->storeDispatchCard(card);
+        Cards  cs(card);
+        disposCard(curPlayer,cs);
         // 切换玩家
         m_gameCtl->setCurrentPlayer(curPlayer->getNextPlayer());
         curMovePos = 0;
+        cardMoveStep(curPlayer, curMovePos);
         // 判断牌是否发完了
         if(m_gameCtl->getSurplusCards().cardCount() == 3)
         {
@@ -363,7 +372,7 @@ void GamePanel::updatePlayerCards(Player *player)
         if(m_contextMap[player].align == Horizontal)
         {
             int leftX = cardsRect.left() + (cardsRect.width() - (list.size() - 1) * cardSpace - panel->width()) / 2;
-            int topY = cardsRect.top() + (cardsRect.height() - panel->height()) / 2;
+            int topY = cardsRect.top() + (cardsRect.height() - m_cardSize.height()) / 2;
             if(panel->isSelect())
             {
                 topY -= 10;
@@ -372,7 +381,7 @@ void GamePanel::updatePlayerCards(Player *player)
         }
         else
         {
-            int leftX = cardsRect.left() + (cardsRect.width() - panel->width()) / 2;
+            int leftX = cardsRect.left() + (cardsRect.width() - m_cardSize.width()) / 2;
             int topY = cardsRect.top() + (cardsRect.height() - (list.size() - 1) * cardSpace - panel->height()) / 2;
             panel->move(leftX, topY + i * cardSpace);
         }
